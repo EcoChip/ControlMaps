@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revio AI - Panel de Auditoría</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0f172a; color: white; font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="loginScreen" class="glass p-8 rounded-2xl w-full max-w-md text-center">
+        <h1 class="text-3xl font-bold mb-2">Revio AI</h1>
+        <p class="text-slate-400 mb-6">Introduce tu email para ver tu auditoría</p>
+        <input type="email" id="emailInput" placeholder="tu@email.com" class="w-full p-3 rounded-lg bg-slate-800 border border-slate-700 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <button onclick="login()" id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 p-3 rounded-lg font-bold transition">Ver mi Auditoría</button>
+    </div>
+
+    <div id="dashboardScreen" class="hidden w-full max-w-4xl">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-2xl font-bold">Panel de Control</h2>
+            <button onclick="location.reload()" class="text-sm text-slate-400 underline">Cerrar Sesión</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="glass p-6 rounded-2xl col-span-1">
+                <p class="text-slate-400 text-sm uppercase font-bold">Negocio</p>
+                <h3 id="bizName" class="text-xl mt-1">Cargando...</h3>
+            </div>
+
+            <div class="glass p-6 rounded-2xl col-span-1 md:col-span-3">
+                <h3 class="text-xl font-bold mb-4 border-b border-white/10 pb-2">📋 Análisis Estratégico</h3>
+                <div id="aiAnalysis" class="text-slate-300 leading-relaxed whitespace-pre-line">
+                    Esperando datos...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURACIÓN (Extraída de tus capturas)
+        const AIRTABLE_TOKEN = 'patEoxLzbRecwttfG.f101c389ad3fa4f7595ed4d5c9a7ba3da8c681e4231a2a537d5d1e195c6bce68';
+        const BASE_ID = 'appHAXYapue29yC1W';
+        const TABLE_NAME = 'Table 1'; 
+
+        async function login() {
+            const email = document.getElementById('emailInput').value.trim();
+            const btn = document.getElementById('loginBtn');
+            
+            if (!email) return alert("Pon tu email");
+
+            btn.innerText = "Buscando...";
+            btn.disabled = true;
+
+            // Buscamos en Airtable usando el campo "Email"
+            const url = `https://api.airtable.com/v0/${BASE_ID}/${encodeURIComponent(TABLE_NAME)}?filterByFormula=({Email}='${email}')`;
+
+            try {
+                const response = await fetch(url, {
+                    headers: { Authorization: `Bearer ${AIRTABLE_TOKEN}` }
+                });
+                const data = await response.json();
+
+                if (data.records && data.records.length > 0) {
+                    const fields = data.records[0].fields;
+                    
+                    // Cambiar de pantalla
+                    document.getElementById('loginScreen').classList.add('hidden');
+                    document.getElementById('dashboardScreen').classList.remove('hidden');
+
+                    // Rellenar datos
+                    document.getElementById('bizName').innerText = fields["Nombre del Negocio"] || "Sin nombre";
+                    document.getElementById('aiAnalysis').innerText = fields["Análisis de la IA"] || "El informe se está generando...";
+                } else {
+                    alert("No se encontró ninguna auditoría para este email.");
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error de conexión");
+            } finally {
+                btn.innerText = "Ver mi Auditoría";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
